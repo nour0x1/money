@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>حوض الادخار الذكي</title>
+    <style>
+        /* --- الإعدادات العامة والمتغيرات --- */
+        :root {
+            --bg-color: #060b19;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --neon-blue: #00f2fe;
+            --neon-purple: #4facfe;
+            --neon-green: #00ff87;
+            --text-main: #ffffff;
+            --text-muted: #8a99ad;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            padding: 2rem 1rem;
+            position: relative;
+        }
+
+        /* --- الخلفية المتحركة الديناميكية --- */
+        .bg-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 150vw;
+            height: 150vw;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(79, 172, 254, 0.15) 0%, rgba(0, 242, 254, 0.05) 40%, rgba(6, 11, 25, 0) 70%);
+            z-index: 1;
+            animation: ambientPulse 12s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes ambientPulse {
+            0% { transform: translate(-50%, -50%) scale(0.9) rotate(0deg); opacity: 0.8; }
+            100% { transform: translate(-50%, -50%) scale(1.1) rotate(360deg); opacity: 1; }
+        }
+
+        /* جزيئات نيون متحركة في الخلفية */
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: floatUp linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(110vh) translateX(0) scale(1); opacity: 0.3; }
+            50% { opacity: 0.6; }
+            100% { transform: translateY(-10vh) translateX(50px) scale(0.5); opacity: 0; }
+        }
+
+        /* --- واجهة التطبيق الرئيسية --- */
+        .app-container {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            max-width: 400px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            flex-grow: 1;
+        }
+
+        header {
+            width: 100%;
+            display: flex;
+            justify-content: flex-end;
+            padding: 0 10px;
+        }
+
+        /* زر التصفير الصغير الفاخر */
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 0, 0, 0.15);
+            color: rgba(255, 100, 100, 0.7);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+
+        .btn-reset:active {
+            background: rgba(255, 0, 0, 0.1);
+            color: rgba(255, 100, 100, 1);
+            transform: scale(0.95);
+        }
+
+        /* --- تصميم الحوض الزجاجي الكبير --- */
+        .aquarium-wrapper {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            margin: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .aquarium {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            border: 2px solid var(--glass-border);
+            box-shadow: 
+                inset 0 0 40px rgba(255, 255, 255, 0.05),
+                0 20px 50px rgba(0, 0, 0, 0.6),
+                0 0 30px rgba(0, 242, 254, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 4;
+            transition: box-shadow 0.5s ease;
+        }
+
+        /* وميض خفيف داخل الحوض عند الإضافة */
+        .aquarium.flash {
+            animation: glassFlash 0.6s ease-out;
+        }
+
+        @keyframes glassFlash {
+            0% { box-shadow: inset 0 0 60px rgba(0, 255, 135, 0.4), 0 0 40px rgba(0, 255, 135, 0.3); }
+            100% { box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.05), 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 242, 254, 0.1); }
+        }
+
+        /* تأثير لمعان وانعكاس الزجاج الخارجي */
+        .aquarium::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 35px;
+            width: 50px;
+            height: 25px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.3), rgba(255,255,255,0));
+            border-radius: 50%;
+            transform: rotate(-30deg);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* --- محاكاة الماء والتموجات --- */
+        .water-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%; /* محكوم عبر الـ JavaScript ديناميكياً */
+            background: linear-gradient(180deg, rgba(0, 242, 254, 0.4) 0%, rgba(79, 172, 254, 0.7) 100%);
+            transition: height 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+            z-index: 5;
+        }
+
+        /* أمواج متحركة متداخلة */
+        .wave {
+            position: absolute;
+            top: -30px;
+            left: -50%;
+            width: 200%;
+            height: 40px;
+            background: transparent;
+        }
+
+        .wave svg {
+            width: 100%;
+            height: 100%;
+            fill: rgba(0, 242, 254, 0.4);
+        }
+
+        .wave-one {
+            animation: moveWave 6s linear infinite;
+        }
+
+        .wave-two {
+            top: -25px;
+            animation: moveWave 4s linear infinite reverse;
+            opacity: 0.6;
+        }
+
+        @keyframes moveWave {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(50%); }
+        }
+
+        /* --- محتويات العرض الداخلية --- */
+        .aquarium-content {
+            position: relative;
+            z-index: 7;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        /* رزمة الأموال ثلاثية الأبعاد مرسومة بالـ CSS النظيف */
+        .money-bundle {
+            width: 90px;
+            height: 50px;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(55deg) rotateZ(-20deg);
+            margin-bottom: 10px;
+            transition: all 0.5s ease;
+            opacity: 0.15; /* تزداد وضوحاً مع تزايد الأموال */
+        }
+
+        .money-bundle.bounce {
+            animation: moneyBounce 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes moneyBounce {
+            0% { transform: rotateX(55deg) rotateZ(-20deg) scale(1); }
+            50% { transform: rotateX(55deg) rotateZ(-20deg) scale(1.2) translateY(-20px); }
+            100% { transform: rotateX(55deg) rotateZ(-20deg) scale(1); }
+        }
+
+        /* طبقات الأوراق النقدية بالتفصيل لتبدو واقعية */
+        .money-sheet {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #2e7d32;
+            border: 2px solid #a1cb9a;
+            border-radius: 4px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        /* زخرفة داخلية للعملة الورقية النقدية العامة */
+        .money-sheet::before {
+            content: '';
+            position: absolute;
+            top: 4px; left: 4px; right: 4px; bottom: 4px;
+            border: 1px dashed #81c784;
+            border-radius: 2px;
+        }
+        .money-sheet::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px; height: 24px;
+            border: 2px solid #81c784;
+            border-radius: 50%;
+            background: #1b5e20;
+        }
+        /* تكديس الطبقات لإعطاء بُعد ثلاثي الأبعاد وعمق ملموس */
+        .ms1 { transform: translateZ(0px); }
+        .ms2 { transform: translateZ(3px); background: #388e3c; }
+        .ms3 { transform: translateZ(6px); background: #4caf50; }
+        /* شريط الحزم حول الرزمة النقدية */
+        .money-ribbon {
+            position: absolute;
+            top: 0; left: 35%; width: 30%; height: 100%;
+            background: #ffb300;
+            border-left: 1px solid #ff8f00;
+            border-right: 1px solid #ff8f00;
+            transform: translateZ(7px);
+            z-index: 8;
+        }
+
+        /* نص المجموع النهائي */
+        .balance-display {
+            font-size: 2.1rem;
+            font-weight: 800;
+            color: var(--text-main);
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 15px rgba(255, 255, 255, 0.2);
+            letter-spacing: 0.5px;
+            transition: transform 0.2s ease;
+        }
+
+        /* --- زر الإضافة الرئيسي السفلي --- */
+        .button-zone {
+            width: 100%;
+            padding: 20px 10px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .btn-add {
+            width: 100%;
+            max-width: 280px;
+            background: linear-gradient(135deg, var(--neon-purple) 0%, var(--neon-blue) 100%);
+            border: none;
+            outline: none;
+            padding: 18px;
+            border-radius: 30px;
+            color: var(--text-main);
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(79, 172, 254, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .btn-add:active {
+            transform: scale(0.96);
+            box-shadow: 0 4px 12px rgba(79, 172, 254, 0.2);
+        }
+
+        /* --- تصميم النافذة المنبثقة الشفافة (Modal) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(4, 7, 16, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--glass-border);
+            width: 100%;
+            max-width: 340px;
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.1);
+            transform: translateY(30px) scale(0.95);
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            text-align: center;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--text-main);
+        }
+
+        /* حقل إدخال الأرقام الاحترافي */
+        .input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .amount-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 16px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ffffff;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .amount-input:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.2);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        /* إخفاء أسهم الزيادة والنقصان الافتراضية لحقول الأرقام */
+        .amount-input::-webkit-outer-spin-button,
+        .amount-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        /* أزرار التحكم بالنافذة المنبثقة */
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 14px;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-confirm {
+            background: linear-gradient(135deg, var(--neon-green) 0%, #00d27a 100%);
+            color: #060b19;
+            box-shadow: 0 4px 15px rgba(0, 255, 135, 0.2);
+        }
+
+        .btn-confirm:active {
+            transform: scale(0.96);
+        }
+
+        .btn-cancel {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-muted);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-cancel:active {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-glow"></div>
+    <div class="particles" id="particlesContainer"></div>
+
+    <div class="app-container">
+        
+        <header>
+            <button class="btn-reset" id="btnReset">✕ تصفير الحوض</button>
+        </header>
+
+        <div class="aquarium-wrapper">
+            <div class="aquarium" id="aquariumElement">
+                
+                <div class="water-container" id="waterContainer">
+                    <div class="wave wave-one">
+                        <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
+                            <path d="M0,60 C150,100 350,20 500,60 C650,100 850,20 1000,60 C1150,100 1350,20 1500,60 L1500,120 L0,120 Z"></path>
+                        </svg>
+                    </div>
+                    <div class="wave wave-two">
+                        <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
+                            <path d="M0,60 C150,100 350,20 500,60 C650,100 850,20 1000,60 C1150,100 1350,20 1500,60 L1500,120 L0,120 Z"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="aquarium-content">
+                    <div class="money-bundle" id="moneyBundle">
+                        <div class="money-sheet ms1"></div>
+                        <div class="money-sheet ms2"></div>
+                        <div class="money-sheet ms3"></div>
+                        <div class="money-ribbon"></div>
+                    </div>
+                    <div class="balance-display" id="balanceDisplay">0 AED</div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="button-zone">
+            <button class="btn-add" id="btnOpenModal">+ إضافة مبلغ</button>
+        </div>
+
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-title">إضافة مبلغ</div>
+            <div class="input-group">
+                <input 
+                    type="number" 
+                    inputmode="numeric" 
+                    id="amountInput" 
+                    class="amount-input" 
+                    placeholder="0"
+                    autocomplete="off"
+                >
+            </div>
+            <div class="modal-actions">
+                <button class="btn-action btn-confirm" id="btnConfirm">✓ موافق</button>
+                <button class="btn-action btn-cancel" id="btnCancel">✕ إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- إدارة وثيقة المحتوى والعناصر المستهدفة ---
+        const btnOpenModal = document.getElementById('btnOpenModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnConfirm = document.getElementById('btnConfirm');
+        const btnReset = document.getElementById('btnReset');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const amountInput = document.getElementById('amountInput');
+        const balanceDisplay = document.getElementById('balanceDisplay');
+        const waterContainer = document.getElementById('waterContainer');
+        const moneyBundle = document.getElementById('moneyBundle');
+        const aquariumElement = document.getElementById('aquariumElement');
+        const particlesContainer = document.getElementById('particlesContainer');
+
+        // السقف الأقصى الافتراضي لحساب النسبة المئوية لامتلاء الحوض (مثلاً: 100,000 درهم يملأ الحوض بالكامل)
+        const CAP_LIMIT = 100000;
+        
+        // المتغير المركزي لحفظ القيمة الحالية للمجموع الكلي للادخار
+        let currentTotal = 0;
+
+        // --- إنشاء تأثير جزيئات الخلفية بشكل عشوائي ومستمر للـ Performance ---
+        function createBackgroundParticles() {
+            const particleCount = 15;
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                
+                // أحجام ومواقع عشوائية بالكامل
+                const size = Math.random() * 6 + 4;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${Math.random() * 100}%`;
+                
+                // توقيت عشوائي لمنع تزامن الانيميشن والمحافظة على الـ 60FPS
+                particle.style.animationDuration = `${Math.random() * 8 + 6}s`;
+                particle.style.animationDelay = `${Math.random() * 5}s`;
+                
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // --- دالة تنسيق الأرقام الاحترافية المطلوبة ---
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US').format(amount) + ' AED';
+        }
+
+        // --- تحديث واجهة الحوض والمؤثرات البصرية المصاحبة ---
+        function updateAquariumUI(animateBundle = false) {
+            // تحديث نص الواجهة الرئيسي بالمجموع النهائي المنسق
+            balanceDisplay.textContent = formatCurrency(currentTotal);
+
+            // حساب النسبة المئوية لارتفاع الماء مع وضع حدود دنيا وقصوى (بين 0% و 100%)
+            let waterPercentage = (currentTotal / CAP_LIMIT) * 100;
+            if (waterPercentage > 100) waterPercentage = 100;
+            if (currentTotal > 0 && waterPercentage < 12) waterPercentage = 12; // لضمان ظهور موجة بسيطة عند المبالغ الصغيرة جداً
+            if (currentTotal === 0) waterPercentage = 0;
+
+            // تطبيق ارتفاع الماء التدريجي والناعم للغاية عبر CSS Transition
+            waterContainer.style.height = `${waterPercentage}%`;
+
+            // تعديل مستوى شفافية ووضوح رزمة الأموال والعمق الخاص بها بالتوافق مع المجموع الكلي
+            if (currentTotal > 0) {
+                let opacityValue = 0.15 + (currentTotal / CAP_LIMIT);
+                moneyBundle.style.opacity = opacityValue > 1 ? 1 : opacityValue;
+                moneyBundle.style.transform = `rotateX(55deg) rotateZ(-20deg) scale(${1 + (waterPercentage/200)})`;
+            } else {
+                moneyBundle.style.opacity = 0.15;
+                moneyBundle.style.transform = 'rotateX(55deg) rotateZ(-20deg) scale(1)';
+            }
+
+            // تطبيق حركات التفاعل اللحظية (Bounce و Flash) عند قيام المستخدم بإضافة مبلغ حقيقي بنجاح
+            if (animateBundle && currentTotal > 0) {
+                moneyBundle.classList.add('bounce');
+                aquariumElement.classList.add('flash');
+
+                // تنظيف فئات الـ Animation بعد انتهاء دورتها البرمجية لتجهيزها للمرة القادمة
+                setTimeout(() => {
+                    moneyBundle.classList.remove('bounce');
+                }, 500);
+
+                setTimeout(() => {
+                    aquariumElement.classList.remove('flash');
+                }, 600);
+            }
+        }
+
+        // --- دالة حفظ القيمة في الذاكرة التخزينية المحلية للهاتف LocalStorage ---
+        function saveToLocalStorage() {
+            localStorage.setItem('aquarium_savings_total', currentTotal.toString());
+        }
+
+        // --- دالة استعادة البيانات المخزنة من الهاتف مباشرة عند تشغيل التطبيق أول مرة ---
+        function loadFromLocalStorage() {
+            const storedTotal = localStorage.getItem('aquarium_savings_total');
+            if (storedTotal !== null) {
+                currentTotal = parseInt(storedTotal, 10) || 0;
+            } else {
+                currentTotal = 0;
+            }
+            updateAquariumUI(false);
+        }
+
+        // --- إدارة النوافذ المنبثقة وفتح/إغلاق الـ Modal الشفاف ---
+        function openModal() {
+            modalOverlay.classList.add('active');
+            amountInput.value = ''; // تصفير الحقل عند الفتح للحصول على تجربة مستخدم أفضل
+            
+            // تأخير التركيز على الـ Input ليعمل الـ Keyboard بشكل تلقائي سلس على آيفون وأندرويد
+            setTimeout(() => {
+                amountInput.focus();
+            }, 150);
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+            amountInput.blur();
+        }
+
+        // --- معالجة الضغط على زر موافق وإضافة المبالغ الحسابية ---
+        function handleConfirmInvestment() {
+            const enteredValue = parseInt(amountInput.value, 10);
+
+            // التأكد من صحة المدخلات وخلوها من الفراغات أو القيم السلبية
+            if (!isNaN(enteredValue) && enteredValue > 0) {
+                currentTotal += enteredValue;
+                
+                // حفظ البيانات، إغلاق النافذة المنبثقة، ثم تطبيق الـ Animations الفورية المطلوبة على الحوض
+                saveToLocalStorage();
+                closeModal();
+                updateAquariumUI(true);
+            } else {
+                // إغلاق تلقائي للنافذة في حال لم يتم إدخال قيمة صحيحة
+                closeModal();
+            }
+        }
+
+        // --- معالجة عملية إعادة تصفير الحوض بالكامل ---
+        function handleResetAquarium() {
+            // استخدام واجهة الحوار السريعة والآمنة الخاصة بنظام الهاتف الأساسي
+            const userConfirmed = confirm("هل أنت متأكد من رغبتك في تصفير حوض الادخار وإعادة تعيين المجموع بالكامل؟");
+            
+            if (userConfirmed) {
+                currentTotal = 0;
+                saveToLocalStorage();
+                updateAquariumUI(false);
+            }
+        }
+
+        // --- تسجيل كافة المستمعين والأحداث الخاصة بالتطبيق (Event Listeners) ---
+        btnOpenModal.addEventListener('click', openModal);
+        btnCancel.addEventListener('click', closeModal);
+        btnConfirm.addEventListener('click', handleConfirmInvestment);
+        btnReset.addEventListener('click', handleResetAquarium);
+
+        // إغلاق النافذة المنبثقة عند قيام المستخدم بالضغط على المساحة الخارجية الشفافة المحيطة بالـ Modal
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+
+        // تمكين زر "Enter" الافتراضي في لوحة مفاتيح الهاتف لتأكيد عملية الإدخال مباشرة
+        amountInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                handleConfirmInvestment();
+            }
+        });
+
+        // --- دورة التشغيل الأساسية للتطبيق ومرحلة التهيئة الجاهزة للعمل مباشرة ---
+        createBackgroundParticles();
+        loadFromLocalStorage();
+
+    </script>
+</body>
+</html>
