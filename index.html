@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>حوض الادخار الذكي Ultimate</title>
+    <style>
+        /* --- الإعدادات العامة والمتغيرات والألوان الجديدة --- */
+        :root {
+            --bg-color: #0b1528;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --neon-blue: #00f2fe;
+            --neon-cyan: #0defff;
+            --neon-purple: #3a7bd5;
+            --neon-green: #00ff87;
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            --smoke-color: #f43f5e;
+            --food-color: #eab308;
+            --fun-color: #a855f7;
+            --other-color: #06b6d4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            padding: 1.5rem 1rem;
+            position: relative;
+        }
+
+        /* --- الكانفاس المحسن باللون الأزرق الفاتح --- */
+        #bgCanvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: auto;
+        }
+
+        .bg-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(13, 239, 255, 0.12) 0%, rgba(11, 21, 40, 0) 80%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* --- واجهة التطبيق الرئيسية --- */
+        .app-container {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            max-width: 400px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            flex-grow: 1;
+            pointer-events: none;
+        }
+
+        header, .aquarium-wrapper, .button-zone, .last-entry-container {
+            pointer-events: auto;
+        }
+
+        header {
+            width: 100%;
+            display: flex;
+            justify-content: flex-end;
+            padding: 0 10px;
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 79, 79, 0.2);
+            color: rgba(255, 120, 120, 0.8);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: all 0.3s ease;
+        }
+
+        .btn-reset:active { transform: scale(0.95); }
+
+        .last-entry-container {
+            width: 90%;
+            text-align: center;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            min-height: 48px;
+        }
+
+        .last-entry-card {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 8px 16px;
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.5s ease;
+        }
+
+        .last-entry-card.visible { opacity: 1; transform: scale(1); }
+        .last-entry-card.pulse-update { animation: textUpdatePulse 0.6s ease-out; }
+
+        @keyframes textUpdatePulse {
+            0% { border-color: var(--neon-cyan); box-shadow: 0 0 15px rgba(13, 239, 255, 0.4); transform: scale(1.03); }
+            100% { border-color: rgba(255, 255, 255, 0.06); transform: scale(1); }
+        }
+
+        .last-entry-label { font-size: 0.75rem; color: var(--text-muted); }
+        .last-entry-timestamp {
+            font-size: 0.95rem; font-weight: 700;
+            background: linear-gradient(90deg, #ffffff, #bae6fd);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* --- تصميم الحوض الزجاجي --- */
+        .aquarium-wrapper {
+            position: relative;
+            width: 310px; height: 310px;
+            margin: auto;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .aquarium {
+            position: relative;
+            width: 290px; height: 290px;
+            border-radius: 50%;
+            background: var(--glass-bg);
+            border: 2px solid var(--glass-border);
+            box-shadow: 
+                inset 0 0 40px rgba(255, 255, 255, 0.03),
+                0 20px 50px rgba(0, 0, 0, 0.6),
+                0 0 30px rgba(13, 239, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 4;
+            transition: box-shadow 0.5s ease;
+        }
+
+        .aquarium.flash { animation: glassFlash 0.6s ease-out; }
+
+        @keyframes glassFlash {
+            0% { box-shadow: inset 0 0 60px rgba(0, 255, 135, 0.35), 0 0 40px rgba(0, 255, 135, 0.25); }
+            100% { box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.03), 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(13, 239, 255, 0.1); }
+        }
+
+        .aquarium::before {
+            content: ''; position: absolute;
+            top: 15px; left: 35px; width: 50px; height: 25px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.25), rgba(255,255,255,0));
+            border-radius: 50%; transform: rotate(-30deg); z-index: 10;
+        }
+
+        /* --- محاكاة السائل والأمواج --- */
+        .water-container {
+            position: absolute;
+            bottom: 0; left: 0; width: 100%; height: 0%;
+            background: linear-gradient(180deg, rgba(13, 239, 255, 0.45) 0%, rgba(58, 123, 213, 0.7) 100%);
+            transition: height 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+            z-index: 5;
+        }
+
+        .wave { position: absolute; top: -30px; left: -50%; width: 200%; height: 40px; }
+        .wave svg { width: 100%; height: 100%; fill: rgba(13, 239, 255, 0.45); }
+        .wave-one { animation: moveWave 4.5s linear infinite; }
+        .wave-two { top: -25px; animation: moveWave 3s linear infinite reverse; opacity: 0.6; }
+
+        @keyframes moveWave {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(50%); }
+        }
+
+        .aquarium-content {
+            position: relative;
+            z-index: 7;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            width: 100%; height: 100%; text-align: center;
+        }
+
+        .money-bundle {
+            width: 90px; height: 50px; position: relative;
+            transform-style: preserve-3d; transform: rotateX(55deg) rotateZ(-20deg);
+            margin-bottom: 12px; transition: all 0.5s ease; opacity: 0.15;
+        }
+
+        .money-bundle.bounce { animation: moneyBounce 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        @keyframes moneyBounce {
+            0% { transform: rotateX(55deg) rotateZ(-20deg) scale(1); }
+            50% { transform: rotateX(55deg) rotateZ(-20deg) scale(1.25) translateY(-25px); }
+            100% { transform: rotateX(55deg) rotateZ(-20deg) scale(1); }
+        }
+
+        .money-sheet {
+            position: absolute; width: 100%; height: 100%;
+            background: #1e5e3a; border: 2px solid #86efac; border-radius: 4px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .money-sheet::before {
+            content: ''; position: absolute; top: 4px; left: 4px; right: 4px; bottom: 4px;
+            border: 1px dashed #4ade80; border-radius: 2px;
+        }
+        .money-sheet::after {
+            content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 24px; height: 24px; border: 2px solid #4ade80; border-radius: 50%; background: #14532d;
+        }
+        .ms1 { transform: translateZ(0px); }
+        .ms2 { transform: translateZ(3px); background: #166534; }
+        .ms3 { transform: translateZ(6px); background: #15803d; }
+        .money-ribbon {
+            position: absolute; top: 0; left: 35%; width: 30%; height: 100%;
+            background: #eab308; border-left: 1px solid #ca8a04; border-right: 1px solid #ca8a04;
+            transform: translateZ(7px); z-index: 8;
+        }
+
+        .balance-display {
+            font-size: 2.1rem; font-weight: 800; color: var(--text-main);
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6), 0 0 15px rgba(13, 239, 255, 0.2);
+        }
+
+        .button-zone { width: 100%; padding: 15px 10px; display: flex; justify-content: center; }
+        .btn-add {
+            width: 100%; max-width: 280px;
+            background: linear-gradient(135deg, var(--neon-purple) 0%, var(--neon-cyan) 100%);
+            border: none; outline: none; padding: 18px; border-radius: 30px;
+            color: var(--text-main); font-size: 1.2rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 8px 30px rgba(13, 239, 255, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .btn-add:active { transform: scale(0.96); }
+
+        /* --- تصميم نافذة إدخال المبلغ الرئيسية --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(11, 21, 40, 0.8); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            z-index: 100; display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease; padding: 20px;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal {
+            background: rgba(255, 255, 255, 0.03); border: 1px solid var(--glass-border);
+            width: 100%; max-width: 340px; border-radius: 28px; padding: 28px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+            transform: translateY(30px) scale(0.95); transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1); text-align: center;
+        }
+        .modal-overlay.active .modal { transform: translateY(0) scale(1); }
+        .modal-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 20px; }
+        .amount-input {
+            width: 100%; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px; padding: 16px; font-size: 1.5rem; font-weight: 700; color: #ffffff;
+            text-align: center; outline: none; margin-bottom: 25px;
+        }
+        .amount-input:focus { border-color: var(--neon-cyan); box-shadow: 0 0 15px rgba(13, 239, 255, 0.2); }
+        .modal-actions { display: flex; gap: 12px; }
+        .btn-action { flex: 1; padding: 14px; border-radius: 16px; font-size: 1rem; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s ease; }
+        .btn-confirm { background: linear-gradient(135deg, var(--neon-green) 0%, #00d27a 100%); color: #0b1528; }
+        .btn-cancel { background: rgba(255, 255, 255, 0.05); color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.04); }
+
+        /* --- تصميم نافذة اختيار التصنيف المربعات الأربعة --- */
+        .category-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(11, 21, 40, 0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            z-index: 110; display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease; padding: 20px;
+        }
+        .category-overlay.active { opacity: 1; pointer-events: auto; }
+        .category-modal {
+            width: 100%; max-width: 350px; text-align: center;
+            transform: scale(0.9); transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .category-overlay.active .category-modal { transform: scale(1); }
+        .category-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 20px;
+        }
+        .category-card {
+            background: rgba(255, 255, 255, 0.03); border: 1px solid var(--glass-border);
+            border-radius: 20px; padding: 25px 15px; cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        }
+        .category-card:active { transform: scale(0.95); }
+        
+        .card-smoke { border-bottom: 3px solid var(--smoke-color); }
+        .card-smoke .card-icon { color: var(--smoke-color); }
+        .card-food { border-bottom: 3px solid var(--food-color); }
+        .card-food .card-icon { color: var(--food-color); }
+        .card-fun { border-bottom: 3px solid var(--fun-color); }
+        .card-fun .card-icon { color: var(--fun-color); }
+        .card-other { border-bottom: 3px solid var(--other-color); }
+        .card-other .card-icon { color: var(--other-color); }
+
+        .card-icon { font-size: 1.8rem; font-weight: bold; }
+        .card-name { font-size: 1.05rem; font-weight: 700; color: #ffffff; }
+
+        /* --- تصميم لوحة التقارير الجانبية المنزلقة --- */
+        .report-panel {
+            position: fixed; top: 0; left: -280px; width: 280px; height: 100%;
+            background: rgba(11, 21, 40, 0.85); border-right: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            z-index: 90; padding: 60px 20px 20px 20px;
+            box-shadow: 10px 0 40px rgba(0,0,0,0.5);
+            transition: left 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            display: flex; flex-direction: column; gap: 25px;
+        }
+        .report-panel.active { left: 0; }
+
+        .report-title { font-size: 1.3rem; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px; }
+        
+        /* شريط النسبة المئوية المخصص */
+        .report-list { display: flex; flex-direction: column; gap: 20px; }
+        .report-item { display: flex; flex-direction: column; gap: 8px; }
+        .item-info { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; }
+        .progress-bar-bg { width: 100%; height: 8px; background: rgba(0,0,0,0.3); border-radius: 4px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; width: 0%; border-radius: 4px; transition: width 1s cubic-bezier(0.25, 1, 0.5, 1); }
+
+        /* سهم التحكم الصغير المتوهج والمتحرك */
+        .panel-toggle-btn {
+            position: absolute; top: 50%; right: -36px; transform: translateY(-50%);
+            width: 36px; height: 50px; background: rgba(11, 21, 40, 0.85);
+            border: 1px solid var(--glass-border); border-left: none;
+            border-top-right-radius: 12px; border-bottom-right-radius: 12px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            color: var(--neon-cyan); font-weight: bold; font-size: 1.2rem;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.2); transition: all 0.3s ease;
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            z-index: 91;
+        }
+        .panel-toggle-btn.active { color: #ffffff; }
+    </style>
+</head>
+<body>
+
+    <canvas id="bgCanvas"></canvas>
+    <div class="bg-overlay"></div>
+
+    <div class="report-panel" id="reportPanel">
+        <button class="panel-toggle-btn" id="panelToggleBtn">❯</button>
+        <div class="report-title">تقرير توزيع المدخرات</div>
+        <div class="report-list">
+            <div class="report-item">
+                <div class="item-info"><span>دخان</span><span id="pct-smoke">0%</span></div>
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-smoke" style="background: var(--smoke-color)"></div></div>
+            </div>
+            <div class="report-item">
+                <div class="item-info"><span>أكل أساسي</span><span id="pct-food">0%</span></div>
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-food" style="background: var(--food-color)"></div></div>
+            </div>
+            <div class="report-item">
+                <div class="item-info"><span>ترفيه</span><span id="pct-fun">0%</span></div>
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-fun" style="background: var(--fun-color)"></div></div>
+            </div>
+            <div class="report-item">
+                <div class="item-info"><span>أخرى</span><span id="pct-other">0%</span></div>
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-other" style="background: var(--other-color)"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <header>
+            <button class="btn-reset" id="btnReset">✕ تصفير الحوض</button>
+        </header>
+
+        <div class="last-entry-container">
+            <div class="last-entry-card" id="lastEntryCard">
+                <div class="last-entry-label">آخر إدخال تم حفظه</div>
+                <div class="last-entry-timestamp" id="lastEntryTimestamp">--/--/---- --:-- --</div>
+            </div>
+        </div>
+
+        <div class="aquarium-wrapper">
+            <div class="aquarium" id="aquariumElement">
+                <div class="water-container" id="waterContainer">
+                    <div class="wave wave-one"><svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,60 C150,100 350,20 500,60 C650,100 850,20 1000,60 C1150,100 1350,20 1500,60 L1500,120 L0,120 Z"></path></svg></div>
+                    <div class="wave wave-two"><svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,60 C150,100 350,20 500,60 C650,100 850,20 1000,60 C1150,100 1350,20 1500,60 L1500,120 L0,120 Z"></path></svg></div>
+                </div>
+                <div class="aquarium-content">
+                    <div class="money-bundle" id="moneyBundle">
+                        <div class="money-sheet ms1"></div><div class="money-sheet ms2"></div><div class="money-sheet ms3"></div><div class="money-ribbon"></div>
+                    </div>
+                    <div class="balance-display" id="balanceDisplay">0 AED</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="button-zone">
+            <button class="btn-add" id="btnOpenModal">+ إضافة مبلغ</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-title">إضافة مبلغ</div>
+            <div class="input-group">
+                <input type="number" inputmode="numeric" id="amountInput" class="amount-input" placeholder="0" autocomplete="off">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-action btn-confirm" id="btnConfirm">✓ موافق</button>
+                <button class="btn-action btn-cancel" id="btnCancel">✕ إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="category-overlay" id="categoryOverlay">
+        <div class="category-modal">
+            <div class="modal-title" style="margin-bottom: 5px;">تحديد تصنيف المبلغ</div>
+            <p style="color: var(--text-muted); font-size: 0.9rem;" id="categoryAmountHint">المبلغ: 0 AED</p>
+            <div class="category-grid">
+                <div class="category-card card-smoke" data-cat="smoke">
+                    <div class="card-icon">🚬</div><div class="card-name">دخان</div>
+                </div>
+                <div class="category-card card-food" data-cat="food">
+                    <div class="card-icon">🍔</div><div class="card-name">أكل أساسي</div>
+                </div>
+                <div class="category-card card-fun" data-cat="fun">
+                    <div class="card-icon">🎬</div><div class="card-name">ترفيه</div>
+                </div>
+                <div class="category-card card-other" data-cat="other">
+                    <div class="card-icon">📦</div><div class="card-name">أخرى</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- تهيئة الكائنات البرمجية وعناصر الواجهة ---
+        const btnOpenModal = document.getElementById('btnOpenModal');
+        const btnCancel = document.getElementById('btnCancel');
+        const btnConfirm = document.getElementById('btnConfirm');
+        const btnReset = document.getElementById('btnReset');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const categoryOverlay = document.getElementById('categoryOverlay');
+        const categoryAmountHint = document.getElementById('categoryAmountHint');
+        const amountInput = document.getElementById('amountInput');
+        const balanceDisplay = document.getElementById('balanceDisplay');
+        const waterContainer = document.getElementById('waterContainer');
+        const moneyBundle = document.getElementById('moneyBundle');
+        const aquariumElement = document.getElementById('aquariumElement');
+        const lastEntryCard = document.getElementById('lastEntryCard');
+        const lastEntryTimestamp = document.getElementById('lastEntryTimestamp');
+        
+        // عناصر التحكم بالتقرير الجانبي
+        const reportPanel = document.getElementById('reportPanel');
+        const panelToggleBtn = document.getElementById('panelToggleBtn');
+        const pctSmoke = document.getElementById('pct-smoke');
+        const pctFood = document.getElementById('pct-food');
+        const pctFun = document.getElementById('pct-fun');
+        const pctOther = document.getElementById('pct-other');
+        const barSmoke = document.getElementById('bar-smoke');
+        const barFood = document.getElementById('bar-food');
+        const barFun = document.getElementById('bar-fun');
+        const barOther = document.getElementById('bar-other');
+
+        const CAP_LIMIT = 100000;
+        
+        // هيكل البيانات الأساسي لإدارة التصنيفات والمجموع
+        let currentTotal = 0;
+        let lastInputTime = "";
+        let categoryData = { smoke: 0, food: 0, fun: 0, other: 0 };
+        let tempPendingAmount = 0; // لحفظ الرقم المدخل مؤقتاً لحين اختيار مربع التصنيف
+
+        // --- محرك الخلفية المحسّن (الأزرق الفاتح والسرعة العالية) ---
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let mouse = { x: null, y: null, radius: 90 };
+        let gridOffset = 0;
+
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class CosmicParticle {
+            constructor() { this.reset(); this.y = Math.random() * canvas.height; }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + 20;
+                this.size = Math.random() * 3.5 + 1;
+                this.speedY = Math.random() * 0.8 + 0.3; // سرعة حركة أفضل وأسرع نسبياً
+                this.speedX = Math.random() * 0.6 - 0.3;
+                this.opacity = Math.random() * 0.6 + 0.2;
+                this.color = Math.random() > 0.4 ? '#0defff' : '#00f2fe'; // درجات الأزرق الفاتح والسيان النيون
+            }
+            update() {
+                this.y -= this.speedY; this.x += this.speedX;
+                if (mouse.x !== null && mouse.y !== null) {
+                    let dx = this.x - mouse.x; let dy = this.y - mouse.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < mouse.radius) {
+                        let force = (mouse.radius - distance) / mouse.radius;
+                        this.x += (dx / distance) * force * 5;
+                        this.y += (dy / distance) * force * 5;
+                    }
+                }
+                if (this.y < -10 || this.x < -10 || this.x > canvas.width + 10) this.reset();
+            }
+            draw() {
+                ctx.save(); ctx.globalAlpha = this.opacity; ctx.shadowBlur = 10; ctx.shadowColor = this.color;
+                ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill(); ctx.restore();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const count = Math.min(70, Math.floor(canvas.width / 6));
+            for (let i = 0; i < count; i++) particles.push(new CosmicParticle());
+        }
+        initParticles();
+
+        function drawAnimatedGrid() {
+            ctx.strokeStyle = 'rgba(13, 239, 255, 0.04)'; // وضوح أفضل للشبكة الزرقاء الفاتحة
+            ctx.lineWidth = 1;
+            gridOffset += 0.5;
+            if (gridOffset >= 40) gridOffset = 0;
+
+            for (let y = gridOffset; y < canvas.height; y += 40) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+            for (let x = 0; x < canvas.width; x += 50) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+        }
+
+        function animateBackground() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawAnimatedGrid();
+            for (let i = 0; i < particles.length; i++) { particles[i].update(); particles[i].draw(); }
+            requestAnimationFrame(animateBackground);
+        }
+        animateBackground();
+
+        window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+        window.addEventListener('mouseleave', () => { mouse.x = null; mouse.y = null; });
+        window.addEventListener('touchmove', (e) => { if (e.touches.length > 0) { mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY; } });
+        window.addEventListener('touchend', () => { mouse.x = null; mouse.y = null; });
+
+        // --- التنسيقات وحساب التقارير والنسب المئوية ---
+        function generateFormattedTimestamp() {
+            const now = new Date();
+            const day = String(now.getDate()).padStart(2, '0');
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const year = now.getFullYear();
+            let hours = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12; hours = hours ? hours : 12;
+            return `${day}/${month}/${year} - ${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+        }
+
+        function formatCurrency(amount) { return new Intl.NumberFormat('en-US').format(amount) + ' AED'; }
+
+        function updateAquariumUI(animate = false) {
+            balanceDisplay.textContent = formatCurrency(currentTotal);
+            let waterPercentage = (currentTotal / CAP_LIMIT) * 100;
+            if (waterPercentage > 100) waterPercentage = 100;
+            if (currentTotal > 0 && waterPercentage < 12) waterPercentage = 12;
+            if (currentTotal === 0) waterPercentage = 0;
+
+            waterContainer.style.height = `${waterPercentage}%`;
+
+            if (currentTotal > 0) {
+                let opacityValue = 0.15 + (currentTotal / CAP_LIMIT);
+                moneyBundle.style.opacity = opacityValue > 1 ? 1 : opacityValue;
+                moneyBundle.style.transform = `rotateX(55deg) rotateZ(-20deg) scale(${1 + (waterPercentage/200)})`;
+            } else {
+                moneyBundle.style.opacity = 0.15;
+                moneyBundle.style.transform = 'rotateX(55deg) rotateZ(-20deg) scale(1)';
+            }
+
+            if (lastInputTime) {
+                lastEntryTimestamp.textContent = lastInputTime;
+                lastEntryCard.classList.add('visible');
+                if (animate) {
+                    lastEntryCard.classList.add('pulse-update');
+                    setTimeout(() => lastEntryCard.classList.remove('pulse-update'), 600);
+                }
+            } else { lastEntryCard.classList.remove('visible'); }
+
+            if (animate && currentTotal > 0) {
+                moneyBundle.classList.add('bounce');
+                aquariumElement.classList.add('flash');
+                setTimeout(() => moneyBundle.classList.remove('bounce'), 500);
+                setTimeout(() => aquariumElement.classList.remove('flash'), 600);
+            }
+
+            // تحديث نسب شاشات التقرير الجانبي بدقة
+            updateReportUI();
+        }
+
+        function updateReportUI() {
+            const categories = ['smoke', 'food', 'fun', 'other'];
+            categories.forEach(cat => {
+                let pct = 0;
+                if (currentTotal > 0) {
+                    pct = Math.round((categoryData[cat] / currentTotal) * 100);
+                }
+                
+                // تحديث النص والـ Progress Bar لكل مربع تصنيف
+                document.getElementById(`pct-${cat}`).textContent = `${pct}%`;
+                document.getElementById(`bar-${cat}`).style.width = `${pct}%`;
+            });
+        }
+
+        // --- التعامل مع الـ LocalStorage المطور لحفظ التصنيفات المتعددة ---
+        function saveToLocalStorage() {
+            localStorage.setItem('aquarium_savings_total', currentTotal.toString());
+            localStorage.setItem('aquarium_savings_time', lastInputTime);
+            localStorage.setItem('aquarium_category_data', JSON.stringify(categoryData));
+        }
+
+        function loadFromLocalStorage() {
+            const storedTotal = localStorage.getItem('aquarium_savings_total');
+            const storedTime = localStorage.getItem('aquarium_savings_time');
+            const storedCatData = localStorage.getItem('aquarium_category_data');
+            
+            if (storedTotal !== null) currentTotal = parseInt(storedTotal, 10) || 0;
+            if (storedTime !== null) lastInputTime = storedTime;
+            if (storedCatData !== null) categoryData = JSON.parse(storedCatData);
+
+            updateAquariumUI(false);
+        }
+
+        // --- إدارة النوافذ وحركات التدفق البرمجي ---
+        function openModal() {
+            modalOverlay.classList.add('active');
+            amountInput.value = '';
+            setTimeout(() => amountInput.focus(), 150);
+        }
+
+        function closeModal() { modalOverlay.classList.remove('active'); amountInput.blur(); }
+
+        function handleConfirmInvestment() {
+            const enteredValue = parseInt(amountInput.value, 10);
+            if (!isNaN(enteredValue) && enteredValue > 0) {
+                // حفظ المبلغ مؤقتاً والانتقال لواجهة المربعات الأربعة
+                tempPendingAmount = enteredValue;
+                categoryAmountHint.textContent = `المبلغ: ${formatCurrency(tempPendingAmount)}`;
+                closeModal();
+                
+                setTimeout(() => {
+                    categoryOverlay.classList.add('active');
+                }, 300);
+            } else {
+                closeModal();
+            }
+        }
+
+        // إدارة الضغط على أحد المربعات الأربعة للتصنيف
+        document.querySelectorAll('.category-card').forEach(card => {
+            card.addEventListener('click', function() {
+                const selectedCat = this.getAttribute('data-cat');
+                
+                // إضافة المبلغ للتصنيف المحدد وللحوض الكلي
+                categoryData[selectedCat] += tempPendingAmount;
+                currentTotal += tempPendingAmount;
+                lastInputTime = generateFormattedTimestamp();
+                
+                // حفظ البيانات وإغلاق النافذة وتحديث الانيميشن
+                saveToLocalStorage();
+                categoryOverlay.classList.remove('active');
+                tempPendingAmount = 0;
+                
+                updateAquariumUI(true);
+            });
+        });
+
+        // تشغيل وإغلاق لوحة التقارير الجانبية عبر السهم من اليسار لليمين
+        panelToggleBtn.addEventListener('click', () => {
+            reportPanel.classList.toggle('active');
+            panelToggleBtn.classList.toggle('active');
+            
+            if(reportPanel.classList.contains('active')) {
+                panelToggleBtn.textContent = '❮';
+            } else {
+                panelToggleBtn.textContent = '❯';
+            }
+        });
+
+        function handleResetAquarium() {
+            const userConfirmed = confirm("هل أنت متأكد من تصفير الحوض بالكامل وحذف كافة تصنيفات التقارير؟");
+            if (userConfirmed) {
+                currentTotal = 0;
+                lastInputTime = "";
+                categoryData = { smoke: 0, food: 0, fun: 0, other: 0 };
+                saveToLocalStorage();
+                updateAquariumUI(false);
+            }
+        }
+
+        btnOpenModal.addEventListener('click', openModal);
+        btnCancel.addEventListener('click', closeModal);
+        btnConfirm.addEventListener('click', handleConfirmInvestment);
+        btnReset.addEventListener('click', handleResetAquarium);
+        modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+        amountInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleConfirmInvestment(); });
+
+        // إغلاق نافذة التصنيفات عند النقر في المساحة الخارجية المحيطة بها
+        categoryOverlay.addEventListener('click', (e) => {
+            if (e.target === categoryOverlay) {
+                categoryOverlay.classList.remove('active');
+                tempPendingAmount = 0;
+            }
+        });
+
+        // بدء دورة الحياة البرمجية
+        loadFromLocalStorage();
+    </script>
+</body>
+</html>
